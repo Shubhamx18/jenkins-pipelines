@@ -1,0 +1,38 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        skipDefaultCheckout()
+        timeout(time: 15, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Validate Repository') {
+            steps {
+                sh 'git rev-parse --verify HEAD'
+                sh 'git diff --check HEAD'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully.'
+        }
+        failure {
+            echo 'Pipeline failed. Check console logs.'
+        }
+        always {
+            echo "Build result: ${currentBuild.currentResult}"
+        }
+    }
+}
