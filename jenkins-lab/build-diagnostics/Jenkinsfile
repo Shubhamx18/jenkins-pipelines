@@ -1,0 +1,46 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        skipDefaultCheckout()
+        timeout(time: 10, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Validate scripts') {
+            steps {
+                sh 'bash jenkins-lab/build-diagnostics/tests/test-scripts.sh'
+            }
+        }
+
+        stage('Workspace checks') {
+            steps {
+                sh 'bash jenkins-lab/build-diagnostics/scripts/check-workspace.sh'
+            }
+        }
+
+        stage('Diagnostics') {
+            steps {
+                sh 'bash jenkins-lab/build-diagnostics/scripts/report-build-info.sh'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Read-only Jenkins diagnostics passed.'
+        }
+        failure {
+            echo 'Diagnostics failed. Review the relevant stage and the troubleshooting notes.'
+        }
+    }
+}
